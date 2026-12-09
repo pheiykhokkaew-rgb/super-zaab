@@ -1,0 +1,1109 @@
+# ระบบจองโต๊ะและสั่งอาหารล่วงหน้าออนไลน์ - Super Zaab
+
+<!DOCTYPE html>
+<html lang="th">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Super Zaab - จองโต๊ะและสั่งอาหารล่วงหน้า</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Prompt:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Prompt', sans-serif;
+            background-color: #faf9f6;
+            color: #1f2937;
+        }
+        /* Custom scrollbar */
+        ::-webkit-scrollbar {
+            width: 6px;
+            height: 6px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #f1f1f1;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #d97706;
+            border-radius: 4px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: #b45309;
+        }
+        .table-btn {
+            transition: all 0.25s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+        .table-btn:not(:disabled):hover {
+            transform: translateY(-2px);
+        }
+        .fade-in {
+            animation: fadeIn 0.3s ease-in-out;
+        }
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+    </style>
+</head>
+<body class="min-h-screen flex flex-col">
+
+    <!-- Navbar -->
+    <header class="bg-white/95 backdrop-blur-md shadow-sm sticky top-0 z-40 border-b border-amber-100">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between">
+            <div class="flex items-center space-x-3">
+                <div class="w-10 h-10 bg-amber-600 rounded-xl flex items-center justify-center text-white shadow-md">
+                    <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 6v6m0 0v6m0-6h6m-6 0H6"></path>
+                    </svg>
+                </div>
+                <div>
+                    <h1 class="text-xl font-bold text-gray-900 tracking-tight">Super <span class="text-amber-600">Zaab</span></h1>
+                    <p class="text-xs text-gray-500">จองโต๊ะ & สั่งอาหารล่วงหน้า</p>
+                </div>
+            </div>
+            
+            <div class="flex items-center space-x-3">
+                <button onclick="openBookingsModal()" class="text-sm font-medium text-gray-700 hover:text-amber-600 px-3 py-2 rounded-lg hover:bg-amber-50 transition flex items-center gap-1.5">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2"></path>
+                    </svg>
+                    <span>รายการจองของฉัน</span>
+                    <span id="booking-count-badge" class="bg-amber-100 text-amber-800 text-xs font-bold px-2 py-0.5 rounded-full hidden">0</span>
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <!-- Hero Banner -->
+    <div class="relative bg-gray-900 h-56 sm:h-64 overflow-hidden">
+        <img src="https://images.unsplash.com/photo-1517248135467-4c7edcad34c4?fm=jpg&q=60&w=3000&auto=format&fit=crop&ixlib=rb-4.1.0&ixid=NHwxMjA3fDA%3D" alt="บรรยากาศร้านอาหาร" class="w-full h-full object-cover opacity-50">
+        <div class="absolute inset-0 bg-gradient-to-t from-gray-900 via-gray-900/40 to-transparent"></div>
+        <div class="absolute inset-0 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex flex-col justify-center">
+            <span class="inline-block bg-amber-600/90 text-white text-xs font-semibold px-3 py-1 rounded-full w-fit mb-2">เปิดให้บริการทุกวัน 10:00 - 22:00 น.</span>
+            <h2 class="text-2xl sm:text-4xl font-bold text-white mb-2">สัมผัสประสบการณ์มื้อพิเศษ ไม่ต้องรอคิว</h2>
+            <p class="text-gray-200 text-sm sm:text-base max-w-xl">เลือกมุมโปรดของคุณล่วงหน้า พร้อมสั่งเมนูอาหารจานเด็ดให้พร้อมเสิร์ฟทันทีที่คุณมาถึง</p>
+        </div>
+    </div>
+
+    <!-- Main Navigation Tabs -->
+    <div class="bg-white border-b border-gray-200 sticky top-16 z-30 shadow-sm">
+        <div class="max-w-5xl mx-auto px-4">
+            <nav class="grid grid-cols-3 -mb-px" role="tablist" aria-label="ขั้นตอนการจอง">
+                <!-- Tab 1 -->
+                <button role="tab" aria-selected="true" onclick="goToStep(1)" id="step-btn-1"
+                    class="group py-3.5 px-2 sm:px-4 border-b-2 border-amber-600 text-amber-600 font-semibold flex items-center justify-center gap-2 transition focus:outline-none">
+                    <span id="step-circle-1" class="w-6 h-6 rounded-full bg-amber-600 text-white flex items-center justify-center text-xs font-bold">1</span>
+                    <span class="text-xs sm:text-sm truncate">เลือกวัน เวลา & โต๊ะ</span>
+                </button>
+                <!-- Tab 2 -->
+                <button role="tab" aria-selected="false" onclick="goToStep(2)" id="step-btn-2"
+                    class="group py-3.5 px-2 sm:px-4 border-b-2 border-transparent text-gray-500 hover:text-amber-600 hover:border-amber-200 font-medium flex items-center justify-center gap-2 transition focus:outline-none">
+                    <span id="step-circle-2" class="w-6 h-6 rounded-full bg-gray-200 text-gray-600 flex items-center justify-center text-xs font-bold">2</span>
+                    <span class="text-xs sm:text-sm truncate">สั่งอาหารล่วงหน้า</span>
+                </button>
+                <!-- Tab 3 -->
+                <button role="tab" aria-selected="false" onclick="goToStep(3)" id="step-btn-3"
+                    class="group py-3.5 px-2 sm:px-4 border-b-2 border-transparent text-gray-500 hover:text-amber-600 hover:border-amber-200 font-medium flex items-center justify-center gap-2 transition focus:outline-none">
+                    <span id="step-circle-3" class="w-6 h-6 rounded-full bg-gray-200 text-gray-600 flex items-center justify-center text-xs font-bold">3</span>
+                    <span class="text-xs sm:text-sm truncate">ยืนยันการจอง</span>
+                </button>
+            </nav>
+        </div>
+    </div>
+
+    <!-- Main Content Container -->
+    <main class="flex-grow max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-8">
+        
+        <!-- ==================== STEP 1: TABLE RESERVATION ==================== -->
+        <section id="step-1" class="fade-in">
+            <div class="grid grid-cols-1 lg:grid-cols-12 gap-8">
+                <!-- Left: Date, Time & Guests -->
+                <div class="lg:col-span-5 bg-white p-6 rounded-2xl shadow-sm border border-gray-100 h-fit">
+                    <h3 class="text-lg font-bold text-gray-900 mb-4 flex items-center gap-2">
+                        <svg class="w-5 h-5 text-amber-600" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"></path></svg>
+                        กำหนดรายละเอียดการเข้าใช้บริการ
+                    </h3>
+
+                    <div class="space-y-5">
+                        <!-- Date -->
+                        <div>
+                            <label class="block text-sm font-medium text-gray-700 mb-1.5">วันที่ต้องการจอง</label>
+                            <input type="date" id="booking-date" class="w-full px-4 py-2.5 rounded-xl border border-gray-300 focus:ring-2 focus:ring-amber-500 focus:border-amber-500 outline-none transition">
+                        </div>
+
+                        <!-- Time Slots (Dropdown Select) -->
+                        <div>
+                            <label for="booking-time-select" class="block text-sm font-medium text-gray-700 mb-1.5">เลือกรอบเวลา</label>
+                            <div class="relative">
+                                <select id="booking-time-select" onchange="selectTime(this.value)" class="w-full appearance-none px-4 py-2.5 pr-10 rounded-xl border border-gray-300 bg-white text-gray-900 font-medium focus:ring-2 focus:ring-amber-500 focus:border-amber-500 outline-none transition cursor-pointer">
+                                    <!-- Time options injected by JS -->
+                                </select>
+                                <div class="pointer-events-none absolute inset-y-0 right-0 flex items-center px-3 text-gray-500">
+                                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"></path>
+                                    </svg>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Guests -->
+                        <div>
+                            <label class="block text-sm font-medium text-gray-700 mb-1.5">จำนวนผู้เข้าใช้บริการ (ท่าน)</label>
+                            <div class="flex items-center space-x-3">
+                                <button type="button" onclick="adjustGuests(-1)" class="w-10 h-10 rounded-xl border border-gray-300 flex items-center justify-center text-gray-600 hover:bg-gray-100 font-bold text-lg">-</button>
+                                <input type="number" id="guest-count" value="2" min="1" max="12" readonly class="w-20 text-center py-2 border border-gray-200 rounded-xl font-semibold text-gray-900 bg-gray-50">
+                                <button type="button" onclick="adjustGuests(1)" class="w-10 h-10 rounded-xl border border-gray-300 flex items-center justify-center text-gray-600 hover:bg-gray-100 font-bold text-lg">+</button>
+                                <span class="text-sm text-gray-500">สูงสุด 12 ท่าน/การจอง</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Right: Interactive Floor Plan with Zone Tabs -->
+                <div class="lg:col-span-7 bg-white p-6 rounded-2xl shadow-sm border border-gray-100 flex flex-col justify-between">
+                    <div>
+                        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-4">
+                            <h3 class="text-lg font-bold text-gray-900 flex items-center gap-2">
+                                <svg class="w-5 h-5 text-amber-600" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16m14 0h2m-2 0h-5m-9 0H3m2 0h5M9 7h1m-1 4h1m4-4h1m-1 4h1m-5 10v-5a1 1 0 011-1h2a1 1 0 011 1v5m-4 0h4"></path></svg>
+                                เลือกตำแหน่งโต๊ะ (แผนผังร้าน)
+                            </h3>
+                            <!-- Legend -->
+                            <div class="flex items-center space-x-4 text-xs">
+                                <span class="flex items-center gap-1"><span class="w-3 h-3 rounded-full bg-emerald-100 border border-emerald-500 inline-block"></span> ว่าง</span>
+                                <span class="flex items-center gap-1"><span class="w-3 h-3 rounded-full bg-amber-600 inline-block"></span> เลือกอยู่</span>
+                                <span class="flex items-center gap-1"><span class="w-3 h-3 rounded-full bg-gray-200 border border-gray-300 inline-block"></span> ไม่ว่าง</span>
+                            </div>
+                        </div>
+
+                        <!-- Zone Filter Tabs -->
+                        <div class="flex border-b border-gray-200 mb-4 space-x-4" role="tablist">
+                            <button type="button" onclick="selectZoneTab('all')" id="zone-tab-all" class="zone-tab pb-2.5 text-sm font-semibold border-b-2 border-amber-600 text-amber-600 transition">ทุกโซน (7 โต๊ะ)</button>
+                            <button type="button" onclick="selectZoneTab('indoor')" id="zone-tab-indoor" class="zone-tab pb-2.5 text-sm font-medium border-b-2 border-transparent text-gray-500 hover:text-gray-800 transition">โซนห้องแอร์ ริมกระจก</button>
+                            <button type="button" onclick="selectZoneTab('vip')" id="zone-tab-vip" class="zone-tab pb-2.5 text-sm font-medium border-b-2 border-transparent text-gray-500 hover:text-gray-800 transition">โซนครอบครัว & VIP</button>
+                        </div>
+
+                        <!-- Floor Plan Canvas -->
+                        <div class="bg-amber-50/50 border-2 border-dashed border-amber-200/80 rounded-2xl p-5 relative">
+                            <!-- Entrance & Bar labels -->
+                            <div class="flex justify-between text-xs font-medium text-amber-800/70 mb-4 pb-2 border-b border-amber-200/50">
+                                <span>🚪 ทางเข้าร้าน (Entrance)</span>
+                                <span>🍸 บาร์เครื่องดื่ม & ครัวเปิด</span>
+                            </div>
+
+                            <!-- Zone 1: Window / Indoor -->
+                            <div id="zone-section-indoor" class="mb-6">
+                                <p class="text-xs font-semibold text-gray-500 uppercase tracking-wider mb-3">โซนห้องแอร์ ริมกระจก (2-4 ท่าน • ฟรีค่าบริการ)</p>
+                                <div class="grid grid-cols-2 sm:grid-cols-4 gap-3" id="zone-indoor">
+                                    <!-- Tables injected by JS -->
+                                </div>
+                            </div>
+
+                            <!-- Zone 2: Garden / Family -->
+                            <div id="zone-section-vip">
+                                <p class="text-xs font-semibold text-gray-500 uppercase tracking-wider mb-3">โซนครอบครัว & ห้องส่วนตัว VIP (4-12 ท่าน)</p>
+                                <div class="grid grid-cols-1 sm:grid-cols-3 gap-3" id="zone-vip">
+                                    <!-- Tables injected by JS -->
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Selected Table Summary & Next Button -->
+                    <div class="mt-6 pt-4 border-t border-gray-100 flex flex-col sm:flex-row items-center justify-between gap-4">
+                        <div id="selected-table-info" class="text-sm text-gray-600">
+                            กรุณาเลือกโต๊ะที่ต้องการจากแผนผังด้านบน
+                        </div>
+                        <button onclick="proceedToStep2()" class="w-full sm:w-auto bg-amber-600 hover:bg-amber-700 text-white font-semibold px-6 py-3 rounded-xl shadow-md hover:shadow-lg transition flex items-center justify-center gap-2">
+                            <span>ถัดไป: เลือกเมนูอาหาร</span>
+                            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7"></path></svg>
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- ==================== STEP 2: PRE-ORDER FOOD ==================== -->
+        <section id="step-2" class="hidden fade-in">
+            <div class="grid grid-cols-1 lg:grid-cols-12 gap-8">
+                <!-- Left: Menu Selection -->
+                <div class="lg:col-span-8">
+                    <!-- Category Tabs & Search -->
+                    <div class="bg-white px-4 pt-3 pb-0 rounded-2xl shadow-sm border border-gray-100 mb-6 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                        <div class="flex space-x-5 overflow-x-auto -mb-px" role="tablist" id="category-tabs">
+                            <button onclick="filterMenu('all', this)" role="tab" class="cat-btn active pb-3 text-sm font-semibold border-b-2 border-amber-600 text-amber-600 whitespace-nowrap transition">ทั้งหมด</button>
+                            <button onclick="filterMenu('thai', this)" role="tab" class="cat-btn pb-3 text-sm font-medium border-b-2 border-transparent text-gray-500 hover:text-gray-800 whitespace-nowrap transition">อาหารไทยจานหลัก</button>
+                            <button onclick="filterMenu('western', this)" role="tab" class="cat-btn pb-3 text-sm font-medium border-b-2 border-transparent text-gray-500 hover:text-gray-800 whitespace-nowrap transition">สเต๊ก & ฟิวชั่น</button>
+                            <button onclick="filterMenu('dessert', this)" role="tab" class="cat-btn pb-3 text-sm font-medium border-b-2 border-transparent text-gray-500 hover:text-gray-800 whitespace-nowrap transition">ของหวาน & เครื่องดื่ม</button>
+                        </div>
+                        <div class="relative w-full sm:w-56 pb-3">
+                            <input type="text" id="menu-search" oninput="renderMenu()" placeholder="ค้นหาเมนูอาหาร..." class="w-full pl-9 pr-4 py-1.5 text-sm border border-gray-200 rounded-xl focus:ring-2 focus:ring-amber-500 outline-none">
+                            <svg class="w-4 h-4 text-gray-400 absolute left-3 top-2" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"></path></svg>
+                        </div>
+                    </div>
+
+                    <!-- Menu Grid -->
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-5" id="menu-grid">
+                        <!-- Menu cards injected by JS -->
+                    </div>
+                </div>
+
+                <!-- Right: Order Cart Summary -->
+                <div class="lg:col-span-4">
+                    <div class="bg-white p-6 rounded-2xl shadow-sm border border-gray-100 sticky top-36">
+                        <div class="flex items-center justify-between pb-4 border-b border-gray-100">
+                            <h3 class="text-lg font-bold text-gray-900 flex items-center gap-2">
+                                <svg class="w-5 h-5 text-amber-600" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 3h2l.4 2M7 13h10l4-8H5.4M7 13L5.4 5M7 13l-2.293 2.293c-.63.63-.184 1.707.707 1.707H17m0 0a2 2 0 100 4 2 2 0 000-4zm-8 2a2 2 0 11-4 0 2 2 0 014 0z"></path></svg>
+                                รายการอาหารที่สั่งล่วงหน้า
+                            </h3>
+                            <span id="cart-badge" class="bg-amber-100 text-amber-800 text-xs font-bold px-2.5 py-1 rounded-full">0 รายการ</span>
+                        </div>
+
+                        <!-- Booking Mini Info -->
+                        <div class="my-3 p-3 bg-amber-50 rounded-xl text-xs text-amber-900 flex justify-between items-center">
+                            <div>
+                                <span class="font-semibold" id="mini-table-label">โต๊ะ -</span> • <span id="mini-guests-label">2 ท่าน</span>
+                                <div class="text-amber-700 mt-0.5" id="mini-datetime-label">วันที่ - เวลา -</div>
+                            </div>
+                            <button onclick="goToStep(1)" class="text-amber-700 underline font-medium hover:text-amber-900">แก้ไข</button>
+                        </div>
+
+                        <!-- Cart Items List -->
+                        <div id="cart-items-container" class="max-h-72 overflow-y-auto divide-y divide-gray-100 my-2">
+                            <div class="py-8 text-center text-gray-400 text-sm">
+                                ยังไม่ได้เลือกเมนูอาหาร<br>
+                                <span class="text-xs">(คุณสามารถข้ามขั้นตอนนี้เพื่อจองเฉพาะโต๊ะได้)</span>
+                            </div>
+                        </div>
+
+                        <!-- Totals -->
+                        <div class="pt-4 border-t border-gray-100 space-y-2 text-sm">
+                            <div class="flex justify-between text-gray-600">
+                                <span>ค่าอาหารรวม</span>
+                                <span id="cart-subtotal">฿0</span>
+                            </div>
+                            <div class="flex justify-between text-gray-600">
+                                <span>ค่าบริการโต๊ะ / ห้อง (<span id="cart-table-name">-</span>)</span>
+                                <span id="cart-table-fee" class="font-medium text-gray-900">ฟรี</span>
+                            </div>
+                            <div class="flex justify-between text-base font-bold text-gray-900 pt-2 border-t border-dashed border-gray-200">
+                                <span>ยอดรวมทั้งสิ้น</span>
+                                <span class="text-amber-600 text-lg" id="cart-total">฿0</span>
+                            </div>
+                        </div>
+
+                        <!-- Actions -->
+                        <div class="mt-6 space-y-2.5">
+                            <button onclick="goToStep(3)" class="w-full bg-amber-600 hover:bg-amber-700 text-white font-semibold py-3 rounded-xl shadow-md hover:shadow-lg transition flex items-center justify-center gap-2">
+                                <span>ดำเนินการต่อเพื่อยืนยัน</span>
+                                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7"></path></svg>
+                            </button>
+                            <button onclick="goToStep(1)" class="w-full bg-gray-100 hover:bg-gray-200 text-gray-700 font-medium py-2.5 rounded-xl transition text-sm">
+                                ย้อนกลับไปเลือกโต๊ะ
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- ==================== STEP 3: CHECKOUT & CONFIRMATION ==================== -->
+        <section id="step-3" class="hidden fade-in">
+            <div class="max-w-4xl mx-auto grid grid-cols-1 md:grid-cols-12 gap-8">
+                <!-- Customer Form -->
+                <div class="md:col-span-7 bg-white p-6 rounded-2xl shadow-sm border border-gray-100">
+                    <h3 class="text-lg font-bold text-gray-900 mb-4">ข้อมูลผู้จองและคำขอเพิ่มเติม</h3>
+                    <form id="booking-form" onsubmit="submitBooking(event)" class="space-y-4">
+                        <div>
+                            <label class="block text-sm font-medium text-gray-700 mb-1">ชื่อ - นามสกุล <span class="text-red-500">*</span></label>
+                            <input type="text" id="cust-name" required placeholder="เช่น คุณสมชาย ใจดี" class="w-full px-4 py-2.5 rounded-xl border border-gray-300 focus:ring-2 focus:ring-amber-500 outline-none">
+                        </div>
+                        <div>
+                            <label class="block text-sm font-medium text-gray-700 mb-1">เบอร์โทรศัพท์ติดต่อ <span class="text-red-500">*</span></label>
+                            <input type="tel" id="cust-phone" required placeholder="08X-XXX-XXXX" class="w-full px-4 py-2.5 rounded-xl border border-gray-300 focus:ring-2 focus:ring-amber-500 outline-none">
+                        </div>
+                        <div>
+                            <label class="block text-sm font-medium text-gray-700 mb-1">คำขอพิเศษ / หมายเหตุถึงร้าน (ถ้ามี)</label>
+                            <textarea id="cust-note" rows="3" placeholder="เช่น ขอเก้าอี้เด็ก, แพ้อาหารทะเล, อาหารเสิร์ฟทันทีเมื่อถึงร้าน..." class="w-full px-4 py-2.5 rounded-xl border border-gray-300 focus:ring-2 focus:ring-amber-500 outline-none"></textarea>
+                        </div>
+
+                        <!-- Serve Preference -->
+                        <div class="bg-amber-50/70 p-4 rounded-xl border border-amber-100">
+                            <label class="block text-sm font-semibold text-amber-900 mb-2">รูปแบบการเสิร์ฟอาหารที่สั่งล่วงหน้า</label>
+                            <div class="space-y-2 text-sm text-gray-700">
+                                <label class="flex items-center space-x-2 cursor-pointer">
+                                    <input type="radio" name="serve-time" value="on-arrival" checked class="text-amber-600 focus:ring-amber-500">
+                                    <span>เริ่มปรุงเมื่อใกล้ถึงเวลานัด (พร้อมเสิร์ฟทันทีเมื่อมาถึงโต๊ะ)</span>
+                                </label>
+                                <label class="flex items-center space-x-2 cursor-pointer">
+                                    <input type="radio" name="serve-time" value="after-checkin" class="text-amber-600 focus:ring-amber-500">
+                                    <span>เริ่มปรุงเมื่อเช็กอินที่หน้าร้าน</span>
+                                </label>
+                            </div>
+                        </div>
+
+                        <div class="pt-4 flex flex-col sm:flex-row gap-3">
+                            <button type="button" onclick="goToStep(2)" class="sm:w-1/3 bg-gray-100 hover:bg-gray-200 text-gray-700 font-medium py-3 rounded-xl transition">
+                                ย้อนกลับ
+                            </button>
+                            <button type="submit" class="sm:w-2/3 bg-emerald-600 hover:bg-emerald-700 text-white font-bold py-3 rounded-xl shadow-md hover:shadow-lg transition flex items-center justify-center gap-2">
+                                <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"></path></svg>
+                                <span>ยืนยันการจองโต๊ะและสั่งอาหาร</span>
+                            </button>
+                        </div>
+                    </form>
+                </div>
+
+                <!-- Final Summary Card -->
+                <div class="md:col-span-5 bg-white p-6 rounded-2xl shadow-sm border border-gray-100 h-fit">
+                    <h3 class="text-lg font-bold text-gray-900 pb-3 border-b border-gray-100">สรุปรายละเอียดการจอง</h3>
+                    
+                    <div class="py-4 space-y-3 text-sm border-b border-gray-100">
+                        <div class="flex justify-between">
+                            <span class="text-gray-500">วันที่จอง:</span>
+                            <span class="font-semibold text-gray-900" id="summary-date">-</span>
+                        </div>
+                        <div class="flex justify-between">
+                            <span class="text-gray-500">เวลา:</span>
+                            <span class="font-semibold text-gray-900" id="summary-time">-</span>
+                        </div>
+                        <div class="flex justify-between">
+                            <span class="text-gray-500">โต๊ะที่เลือก:</span>
+                            <span class="font-semibold text-amber-600" id="summary-table">-</span>
+                        </div>
+                        <div class="flex justify-between">
+                            <span class="text-gray-500">จำนวนลูกค้า:</span>
+                            <span class="font-semibold text-gray-900" id="summary-guests">-</span>
+                        </div>
+                        <div class="flex justify-between">
+                            <span class="text-gray-500">ค่าบริการโต๊ะ / ห้อง:</span>
+                            <span class="font-semibold text-gray-900" id="summary-table-fee">ฟรี</span>
+                        </div>
+                    </div>
+
+                    <div class="py-4">
+                        <h4 class="text-xs font-semibold text-gray-500 uppercase tracking-wider mb-3">รายการอาหารล่วงหน้า</h4>
+                        <div id="summary-food-list" class="space-y-2 text-sm max-h-48 overflow-y-auto">
+                            <!-- Injected by JS -->
+                        </div>
+                    </div>
+
+                    <div class="pt-4 border-t border-gray-200 flex justify-between items-center">
+                        <span class="font-bold text-gray-900">ยอดชำระที่ร้านทั้งหมด</span>
+                        <span class="text-xl font-bold text-amber-600" id="summary-total">฿0</span>
+                    </div>
+                    <p class="text-xs text-gray-400 mt-2 text-right">* ชำระเงินหลังรับประทานอาหารที่ร้าน</p>
+                </div>
+            </div>
+        </section>
+
+    </main>
+
+    <!-- Footer -->
+    <footer class="bg-white border-t border-gray-200 py-6 mt-12">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex flex-col sm:flex-row justify-between items-center text-sm text-gray-500 gap-4">
+            <div>© 2026 Super Zaab. สงวนลิขสิทธิ์</div>
+            <div class="flex space-x-6">
+                <span>โทร: 043-123-456</span>
+                <span>เปิดทุกวัน 10:00 - 22:00 น.</span>
+            </div>
+        </div>
+    </footer>
+
+    <!-- Toast Notification Container -->
+    <div id="toast-container" class="fixed bottom-5 right-5 z-50 flex flex-col gap-2"></div>
+
+    <!-- Booking Success / Ticket Modal -->
+    <div id="success-modal" class="fixed inset-0 bg-black/60 backdrop-blur-sm z-50 hidden flex items-center justify-center p-4">
+        <div class="bg-white rounded-3xl max-w-md w-full overflow-hidden shadow-2xl fade-in">
+            <div class="bg-emerald-600 p-6 text-center text-white">
+                <div class="w-16 h-16 bg-white/20 rounded-full flex items-center justify-center mx-auto mb-3">
+                    <svg class="w-10 h-10 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M5 13l4 4L19 7"></path></svg>
+                </div>
+                <h3 class="text-2xl font-bold">จองโต๊ะสำเร็จ!</h3>
+                <p class="text-emerald-100 text-sm mt-1">กรุณาแสดงรหัสการจองนี้แก่พนักงานเมื่อถึงร้าน</p>
+            </div>
+            
+            <div class="p-6">
+                <div class="bg-gray-50 border border-dashed border-gray-300 rounded-2xl p-4 text-center mb-4">
+                    <span class="text-xs text-gray-500 block">รหัสการจอง (Booking ID)</span>
+                    <span id="modal-booking-id" class="text-2xl font-mono font-bold text-gray-900 tracking-wider">SZ-84920</span>
+                </div>
+
+                <div class="space-y-2 text-sm text-gray-700 mb-6" id="modal-booking-details">
+                    <!-- Details injected by JS -->
+                </div>
+
+                <div class="flex gap-3">
+                    <button onclick="copyBookingCode()" class="flex-1 bg-gray-100 hover:bg-gray-200 text-gray-800 font-semibold py-2.5 rounded-xl transition text-sm">
+                        คัดลอกรหัสจอง
+                    </button>
+                    <button onclick="closeSuccessModal()" class="flex-1 bg-amber-600 hover:bg-amber-700 text-white font-semibold py-2.5 rounded-xl transition text-sm">
+                        เสร็จสิ้น
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- My Bookings History Modal -->
+    <div id="bookings-modal" class="fixed inset-0 bg-black/60 backdrop-blur-sm z-50 hidden flex items-center justify-center p-4">
+        <div class="bg-white rounded-3xl max-w-lg w-full overflow-hidden shadow-2xl fade-in flex flex-col max-h-[85vh]">
+            <div class="p-5 border-b border-gray-100 flex justify-between items-center">
+                <h3 class="text-lg font-bold text-gray-900">รายการจองของฉัน</h3>
+                <button onclick="closeBookingsModal()" class="text-gray-400 hover:text-gray-600 p-1">
+                    <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path></svg>
+                </button>
+            </div>
+            <div class="p-5 overflow-y-auto space-y-4" id="my-bookings-list">
+                <!-- Saved bookings injected here -->
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // ==================== DATA & STATE ====================
+        const timeSlots = [
+            "11:00", "11:30", "12:00", "12:30", "13:00", "13:30",
+            "17:00", "17:30", "18:00", "18:30", "19:00", "19:30", "20:00"
+        ];
+
+        const tablesData = [
+            { id: "A1", name: "โต๊ะ A1", zone: "indoor", seats: 2, desc: "ริมกระจก", fee: 0 },
+            { id: "A2", name: "โต๊ะ A2", zone: "indoor", seats: 2, desc: "ริมกระจก", fee: 0 },
+            { id: "A3", name: "โต๊ะ A3", zone: "indoor", seats: 4, desc: "โซนกลาง", fee: 0 },
+            { id: "A4", name: "โต๊ะ A4", zone: "indoor", seats: 4, desc: "โซนกลาง", fee: 0 },
+            { id: "B1", name: "โต๊ะ B1", zone: "vip", seats: 6, desc: "วิวสวน", fee: 200 },
+            { id: "B2", name: "โต๊ะ B2", zone: "vip", seats: 6, desc: "วิวสวน", fee: 200 },
+            { id: "VIP1", name: "ห้อง VIP 1", zone: "vip", seats: 12, desc: "ห้องส่วนตัวแอร์แยก", fee: 500 }
+        ];
+
+        // Simulated occupied tables per time slot for realism
+        const occupiedSlots = {
+            "12:00": ["A1", "B1"],
+            "12:30": ["A2", "A3"],
+            "18:30": ["A1", "B2"],
+            "19:00": ["A3", "B1"]
+        };
+
+        const menuItems = [
+            {
+                id: 1,
+                name: "ต้มยำกุ้งแม่น้ำน้ำข้น",
+                category: "thai",
+                price: 320,
+                desc: "กุ้งแม่น้ำตัวโตคัดพิเศษ เสิร์ฟพร้อมเครื่องต้มยำรสชาติเข้มข้นถึงเครื่อง",
+                image: "https://images.unsplash.com/photo-1548943487-a2e4e43b4853?fm=jpg&q=60&w=3000&auto=format&fit=crop&ixlib=rb-4.1.0&ixid=NHwxMjA3fDA%3D",
+                badge: "เมนูแนะนำ"
+            },
+            {
+                id: 2,
+                name: "ผัดไทยกุ้งสดห่อไข่",
+                category: "thai",
+                price: 160,
+                desc: "เส้นจันท์เหนียวนุ่มผัดซอสมะขามสูตรโบราณ กุ้งสดตัวใหญ่",
+                image: "https://images.unsplash.com/photo-1788016487976-83c66e2d602c?fm=jpg&q=60&w=3000&auto=format&fit=crop&ixlib=rb-4.1.0&ixid=NHwxMjA3fDA%3D",
+                badge: "ขายดี"
+            },
+            {
+                id: 3,
+                name: "สเต๊กเนื้อสันในริบอายออสเตรเลีย",
+                category: "western",
+                price: 590,
+                desc: "เนื้อนุ่มชุ่มฉ่ำย่างระดับ Medium Rare เสิร์ฟพร้อมผักย่างและซอสพริกไทยดำ",
+                image: "https://images.unsplash.com/photo-1504973960431-1c467e159aa4?fm=jpg&q=60&w=3000&auto=format&fit=crop&ixlib=rb-4.1.0&ixid=M3wxMjA3fDB8MHxwaG90by1yZWxhdGVkfDE0fHx8ZW58MHx8fHx8",
+                badge: "Chef's Signature"
+            },
+            {
+                id: 4,
+                name: "ซี่โครงหมูบาร์บีคิวอบน้ำผึ้ง",
+                category: "western",
+                price: 420,
+                desc: "ซี่โครงหมูตุ๋นจนเปื่อยนุ่มร่อนจากกระดูก คลุกเคล้าซอสบาร์บีคิวสูตรพิเศษ",
+                image: "https://images.unsplash.com/photo-1758157835975-1cb4947750df?fm=jpg&q=60&w=3000&auto=format&fit=crop&ixlib=rb-4.1.0&ixid=NHwxMjA3fDA%3D",
+                badge: ""
+            },
+            {
+                id: 5,
+                name: "ทีรามิสุโฮมเมด",
+                category: "dessert",
+                price: 145,
+                desc: "มาสคาร์โปเนชีสนำเข้า สลับชั้นเลดี้ฟิงเกอร์ชุ่มกาแฟเอสเพรสโซ่หอมกรุ่น",
+                image: "https://images.unsplash.com/photo-1785389593866-a6f454865756?fm=jpg&q=60&w=3000&auto=format&fit=crop&ixlib=rb-4.1.0&ixid=NHwxMjA3fDA%3D",
+                badge: ""
+            },
+            {
+                id: 6,
+                name: "เรดเวลเวทครีมชีสเค้ก",
+                category: "dessert",
+                price: 155,
+                desc: "เนื้อเค้กนุ่มละมุนลิ้น ตัดกับรสเปรี้ยวอมหวานของครีมชีสสูตรพิเศษ",
+                image: "https://images.unsplash.com/photo-1586788680434-30d324b2d46f?fm=jpg&q=60&w=3000&auto=format&fit=crop&ixlib=rb-4.1.0&ixid=NHwxMjA3fDA%3D",
+                badge: "ยอดนิยม"
+            }
+        ];
+
+        let state = {
+            step: 1,
+            date: "",
+            time: "18:00",
+            zoneFilter: "all",
+            guests: 2,
+            selectedTable: null,
+            cart: {}, // { itemId: quantity }
+            currentCategory: "all",
+            savedBookings: []
+        };
+
+        // ==================== INITIALIZATION ====================
+        window.addEventListener('DOMContentLoaded', () => {
+            // Set default date to today (2026-12-09)
+            const dateInput = document.getElementById('booking-date');
+            const today = new Date().toISOString().split('T')[0];
+            dateInput.value = today;
+            dateInput.min = today;
+            state.date = today;
+
+            dateInput.addEventListener('change', (e) => {
+                state.date = e.target.value;
+                state.selectedTable = null;
+                renderTables();
+                updateTableSummary();
+            });
+
+            renderTimeSlots();
+            renderTables();
+            renderMenu();
+        });
+
+        // ==================== UI NOTIFICATION (NO ALERT) ====================
+        function showToast(message, type = 'info') {
+            const container = document.getElementById('toast-container');
+            const toast = document.createElement('div');
+            
+            const colors = {
+                info: 'bg-gray-900 text-white',
+                success: 'bg-emerald-600 text-white',
+                warning: 'bg-amber-600 text-white',
+                error: 'bg-red-600 text-white'
+            };
+
+            toast.className = `${colors[type]} px-4 py-3 rounded-xl shadow-lg text-sm font-medium flex items-center gap-2 fade-in`;
+            toast.innerHTML = `<span>${message}</span>`;
+            container.appendChild(toast);
+
+            setTimeout(() => {
+                toast.style.opacity = '0';
+                toast.style.transition = 'opacity 0.3s ease';
+                setTimeout(() => toast.remove(), 300);
+            }, 3000);
+        }
+
+        // ==================== STEP 1 LOGIC ====================
+        function adjustGuests(delta) {
+            const newCount = state.guests + delta;
+            if (newCount >= 1 && newCount <= 12) {
+                state.guests = newCount;
+                document.getElementById('guest-count').value = newCount;
+                
+                // Reset selected table if it can no longer fit guests
+                if (state.selectedTable && state.selectedTable.seats < newCount) {
+                    state.selectedTable = null;
+                    showToast('จำนวนท่านเกินความจุของโต๊ะที่เลือก กรุณาเลือกโต๊ะใหม่', 'warning');
+                }
+                renderTables();
+                updateTableSummary();
+            }
+        }
+
+        function renderTimeSlots() {
+            const selectEl = document.getElementById('booking-time-select');
+            const lunchSlots = timeSlots.filter(slot => parseInt(slot.split(':')[0]) < 15);
+            const dinnerSlots = timeSlots.filter(slot => parseInt(slot.split(':')[0]) >= 17);
+
+            selectEl.innerHTML = `
+                <optgroup label="☀️ รอบมื้อกลางวัน (Lunch)">
+                    ${lunchSlots.map(slot => `<option value="${slot}" ${state.time === slot ? 'selected' : ''}>เวลา ${slot} น.</option>`).join('')}
+                </optgroup>
+                <optgroup label="🌙 รอบมื้อเย็น (Dinner)">
+                    ${dinnerSlots.map(slot => `<option value="${slot}" ${state.time === slot ? 'selected' : ''}>เวลา ${slot} น.</option>`).join('')}
+                </optgroup>
+            `;
+        }
+
+        function selectTime(slot) {
+            state.time = slot;
+            // Check if selected table becomes occupied at this new time
+            const occupied = occupiedSlots[slot] || [];
+            if (state.selectedTable && occupied.includes(state.selectedTable.id)) {
+                state.selectedTable = null;
+                showToast('โต๊ะที่เลือกไม่ว่างในรอบเวลานี้ กรุณาเลือกโต๊ะใหม่', 'warning');
+            }
+            renderTables();
+            updateTableSummary();
+        }
+
+        function selectZoneTab(zone) {
+            state.zoneFilter = zone;
+            ['all', 'indoor', 'vip'].forEach(z => {
+                const tab = document.getElementById(`zone-tab-${z}`);
+                if (z === zone) {
+                    tab.className = "zone-tab pb-2.5 text-sm font-semibold border-b-2 border-amber-600 text-amber-600 transition";
+                } else {
+                    tab.className = "zone-tab pb-2.5 text-sm font-medium border-b-2 border-transparent text-gray-500 hover:text-gray-800 transition";
+                }
+            });
+
+            const indoorSec = document.getElementById('zone-section-indoor');
+            const vipSec = document.getElementById('zone-section-vip');
+
+            if (zone === 'all') {
+                indoorSec.classList.remove('hidden');
+                vipSec.classList.remove('hidden');
+            } else if (zone === 'indoor') {
+                indoorSec.classList.remove('hidden');
+                vipSec.classList.add('hidden');
+            } else if (zone === 'vip') {
+                indoorSec.classList.add('hidden');
+                vipSec.classList.remove('hidden');
+            }
+        }
+
+        function formatTableFee(fee) {
+            return fee > 0 ? `฿${fee.toLocaleString()}` : "ฟรี";
+        }
+
+        function renderTables() {
+            const indoorContainer = document.getElementById('zone-indoor');
+            const vipContainer = document.getElementById('zone-vip');
+            const occupied = occupiedSlots[state.time] || [];
+
+            const createTableCard = (table) => {
+                const isOccupied = occupied.includes(table.id);
+                const isTooSmall = table.seats < state.guests;
+                const isDisabled = isOccupied || isTooSmall;
+                const isSelected = state.selectedTable && state.selectedTable.id === table.id;
+
+                let statusClass = "bg-emerald-50/70 border-emerald-300 text-gray-800 hover:border-amber-500 cursor-pointer";
+                let statusText = "ว่าง";
+                let statusBadgeClass = "text-emerald-700 bg-emerald-100";
+                let priceBadgeClass = table.fee > 0 ? "text-amber-800 bg-amber-100/90" : "text-gray-600 bg-white/80";
+
+                if (isOccupied) {
+                    statusClass = "bg-gray-100 border-gray-200 text-gray-400 cursor-not-allowed opacity-70";
+                    statusText = "จองแล้ว";
+                    statusBadgeClass = "text-gray-500 bg-gray-200";
+                    priceBadgeClass = "text-gray-400 bg-gray-200/70";
+                } else if (isTooSmall) {
+                    statusClass = "bg-gray-50 border-gray-200 text-gray-400 cursor-not-allowed opacity-60";
+                    statusText = `สูงสุด ${table.seats} ท่าน`;
+                    statusBadgeClass = "text-gray-500 bg-gray-200";
+                    priceBadgeClass = "text-gray-400 bg-gray-200/70";
+                } else if (isSelected) {
+                    statusClass = "bg-amber-600 border-amber-600 text-white shadow-md ring-2 ring-amber-300 cursor-pointer";
+                    statusText = "เลือกอยู่";
+                    statusBadgeClass = "text-amber-900 bg-white";
+                    priceBadgeClass = "text-amber-950 bg-amber-200 font-bold";
+                }
+
+                return `
+                    <button type="button" ${isDisabled ? 'disabled' : `onclick="selectTable('${table.id}')"`}
+                        class="table-btn p-3 rounded-xl border-2 text-left flex flex-col justify-between min-h-[7.25rem] ${statusClass}">
+                        <div class="flex justify-between items-start w-full gap-1">
+                            <span class="font-bold text-sm leading-tight">${table.name}</span>
+                            <span class="text-[10px] font-semibold px-2 py-0.5 rounded-full whitespace-nowrap ${statusBadgeClass}">${statusText}</span>
+                        </div>
+                        <div class="text-xs opacity-90 mt-2 space-y-1 w-full">
+                            <div class="flex items-center justify-between">
+                                <span>👥 ${table.seats} ที่นั่ง</span>
+                                <span class="text-[11px] font-semibold px-1.5 py-0.5 rounded ${priceBadgeClass}">
+                                    ${table.fee > 0 ? `+฿${table.fee}` : 'ฟรี'}
+                                </span>
+                            </div>
+                            <div class="text-[11px] opacity-80 truncate">${table.desc}</div>
+                        </div>
+                    </button>
+                `;
+            };
+
+            indoorContainer.innerHTML = tablesData.filter(t => t.zone === 'indoor').map(createTableCard).join('');
+            vipContainer.innerHTML = tablesData.filter(t => t.zone === 'vip').map(createTableCard).join('');
+        }
+
+        function selectTable(tableId) {
+            state.selectedTable = tablesData.find(t => t.id === tableId);
+            renderTables();
+            updateTableSummary();
+            renderCart();
+        }
+
+        function updateTableSummary() {
+            const infoEl = document.getElementById('selected-table-info');
+            if (state.selectedTable) {
+                const feeLabel = state.selectedTable.fee > 0 
+                    ? `<span class="text-amber-700 font-semibold">ค่าบริการ ฿${state.selectedTable.fee.toLocaleString()}</span>` 
+                    : `<span class="text-emerald-700 font-semibold">ฟรีค่าบริการ</span>`;
+                infoEl.innerHTML = `
+                    <span class="text-gray-500">เลือกแล้ว:</span> 
+                    <strong class="text-amber-700 text-base">${state.selectedTable.name}</strong> 
+                    <span class="text-gray-600">(${state.selectedTable.desc} • ${state.guests} ท่าน • ${feeLabel})</span>
+                `;
+            } else {
+                infoEl.innerHTML = `กรุณาเลือกโต๊ะที่ต้องการจากแผนผังด้านบน`;
+            }
+        }
+
+        function proceedToStep2() {
+            if (!state.date) {
+                showToast('กรุณาเลือกวันที่ต้องการจอง', 'warning');
+                return;
+            }
+            if (!state.selectedTable) {
+                showToast('กรุณาเลือกตำแหน่งโต๊ะก่อนดำเนินการต่อ', 'warning');
+                return;
+            }
+            goToStep(2);
+        }
+
+        // ==================== STEP 2 LOGIC (MENU & CART) ====================
+        function filterMenu(category, clickedTab) {
+            state.currentCategory = category;
+            document.querySelectorAll('.cat-btn').forEach(btn => {
+                btn.classList.remove('border-amber-600', 'text-amber-600', 'font-semibold');
+                btn.classList.add('border-transparent', 'text-gray-500', 'font-medium');
+            });
+            if (clickedTab) {
+                clickedTab.classList.remove('border-transparent', 'text-gray-500', 'font-medium');
+                clickedTab.classList.add('border-amber-600', 'text-amber-600', 'font-semibold');
+            }
+            renderMenu();
+        }
+
+        function renderMenu() {
+            const searchQuery = document.getElementById('menu-search').value.toLowerCase();
+            const grid = document.getElementById('menu-grid');
+
+            const filtered = menuItems.filter(item => {
+                const matchCat = state.currentCategory === 'all' || item.category === state.currentCategory;
+                const matchSearch = item.name.toLowerCase().includes(searchQuery) || item.desc.toLowerCase().includes(searchQuery);
+                return matchCat && matchSearch;
+            });
+
+            if (filtered.length === 0) {
+                grid.innerHTML = `<div class="col-span-full text-center py-12 text-gray-400">ไม่พบเมนูอาหารที่ค้นหา</div>`;
+                return;
+            }
+
+            grid.innerHTML = filtered.map(item => {
+                const qty = state.cart[item.id] || 0;
+                return `
+                    <div class="bg-white rounded-2xl overflow-hidden shadow-sm border border-gray-100 flex flex-col justify-between hover:shadow-md transition">
+                        <div>
+                            <div class="relative h-44 bg-gray-100">
+                                <img src="${item.image}" alt="${item.name}" class="w-full h-full object-cover">
+                                ${item.badge ? `<span class="absolute top-3 left-3 bg-amber-600 text-white text-xs font-semibold px-2.5 py-1 rounded-full shadow">${item.badge}</span>` : ''}
+                            </div>
+                            <div class="p-4">
+                                <div class="flex justify-between items-start gap-2 mb-1">
+                                    <h4 class="font-bold text-gray-900 text-base leading-snug">${item.name}</h4>
+                                    <span class="font-bold text-amber-600 whitespace-nowrap">฿${item.price}</span>
+                                </div>
+                                <p class="text-xs text-gray-500 line-clamp-2">${item.desc}</p>
+                            </div>
+                        </div>
+                        
+                        <div class="px-4 pb-4 pt-2 flex justify-end items-center">
+                            ${qty === 0 ? `
+                                <button onclick="updateCart(${item.id}, 1)" class="w-full py-2 rounded-xl bg-amber-50 hover:bg-amber-600 text-amber-700 hover:text-white font-semibold text-sm transition flex items-center justify-center gap-1.5 border border-amber-200 hover:border-amber-600">
+                                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"></path></svg>
+                                    <span>เพิ่มลงรายการ</span>
+                                </button>
+                            ` : `
+                                <div class="flex items-center justify-between w-full bg-amber-50 rounded-xl p-1 border border-amber-200">
+                                    <button onclick="updateCart(${item.id}, -1)" class="w-8 h-8 rounded-lg bg-white text-amber-700 font-bold shadow-sm hover:bg-amber-100">-</button>
+                                    <span class="font-bold text-gray-900 text-sm">${qty} จาน</span>
+                                    <button onclick="updateCart(${item.id}, 1)" class="w-8 h-8 rounded-lg bg-amber-600 text-white font-bold shadow-sm hover:bg-amber-700">+</button>
+                                </div>
+                            `}
+                        </div>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        function updateCart(itemId, delta) {
+            const currentQty = state.cart[itemId] || 0;
+            const newQty = currentQty + delta;
+
+            if (newQty <= 0) {
+                delete state.cart[itemId];
+            } else {
+                state.cart[itemId] = newQty;
+            }
+
+            renderMenu();
+            renderCart();
+        }
+
+        function renderCart() {
+            const container = document.getElementById('cart-items-container');
+            const itemIds = Object.keys(state.cart);
+            let totalItems = 0;
+            let subtotal = 0;
+            const tableFee = state.selectedTable ? state.selectedTable.fee : 0;
+
+            if (itemIds.length === 0) {
+                container.innerHTML = `
+                    <div class="py-8 text-center text-gray-400 text-sm">
+                        ยังไม่ได้เลือกเมนูอาหาร<br>
+                        <span class="text-xs">(คุณสามารถข้ามขั้นตอนนี้เพื่อจองเฉพาะโต๊ะได้)</span>
+                    </div>
+                `;
+            } else {
+                container.innerHTML = itemIds.map(id => {
+                    const item = menuItems.find(m => m.id == id);
+                    const qty = state.cart[id];
+                    const lineTotal = item.price * qty;
+                    totalItems += qty;
+                    subtotal += lineTotal;
+
+                    return `
+                        <div class="py-3 flex justify-between items-center gap-2">
+                            <div class="flex-1">
+                                <div class="text-sm font-medium text-gray-900">${item.name}</div>
+                                <div class="text-xs text-gray-500">฿${item.price} x ${qty}</div>
+                            </div>
+                            <div class="flex items-center space-x-2">
+                                <span class="text-sm font-semibold text-gray-900">฿${lineTotal.toLocaleString()}</span>
+                                <div class="flex items-center border border-gray-200 rounded-lg">
+                                    <button onclick="updateCart(${item.id}, -1)" class="px-2 py-0.5 text-gray-600 hover:bg-gray-100 text-xs font-bold">-</button>
+                                    <span class="px-1.5 text-xs font-semibold">${qty}</span>
+                                    <button onclick="updateCart(${item.id}, 1)" class="px-2 py-0.5 text-gray-600 hover:bg-gray-100 text-xs font-bold">+</button>
+                                </div>
+                            </div>
+                        </div>
+                    `;
+                }).join('');
+            }
+
+            const grandTotal = subtotal + tableFee;
+            document.getElementById('cart-badge').textContent = `${totalItems} รายการ`;
+            document.getElementById('cart-subtotal').textContent = `฿${subtotal.toLocaleString()}`;
+            document.getElementById('cart-table-name').textContent = state.selectedTable ? state.selectedTable.name : '-';
+            document.getElementById('cart-table-fee').textContent = tableFee > 0 ? `฿${tableFee.toLocaleString()}` : '฿0 (ฟรี)';
+            document.getElementById('cart-total').textContent = `฿${grandTotal.toLocaleString()}`;
+        }
+
+        // ==================== NAVIGATION & STEP 3 ====================
+        function goToStep(stepNumber) {
+            if (stepNumber > 1 && !state.selectedTable) {
+                showToast('กรุณาเลือกโต๊ะก่อน', 'warning');
+                return;
+            }
+
+            state.step = stepNumber;
+
+            // Hide all sections & update tab styles
+            [1, 2, 3].forEach(num => {
+                document.getElementById(`step-${num}`).classList.add('hidden');
+                const btn = document.getElementById(`step-btn-${num}`);
+                const circle = document.getElementById(`step-circle-${num}`);
+
+                if (num === stepNumber) {
+                    btn.setAttribute('aria-selected', 'true');
+                    btn.classList.remove('border-transparent', 'text-gray-500', 'text-emerald-600', 'font-medium');
+                    btn.classList.add('border-amber-600', 'text-amber-600', 'font-semibold');
+                    circle.classList.remove('bg-gray-200', 'bg-emerald-600', 'text-gray-600');
+                    circle.classList.add('bg-amber-600', 'text-white');
+                } else if (num < stepNumber) {
+                    btn.setAttribute('aria-selected', 'false');
+                    btn.classList.remove('border-amber-600', 'text-gray-500', 'text-amber-600', 'font-semibold');
+                    btn.classList.add('border-transparent', 'text-emerald-600', 'font-medium');
+                    circle.classList.remove('bg-gray-200', 'bg-amber-600', 'text-gray-600');
+                    circle.classList.add('bg-emerald-600', 'text-white');
+                } else {
+                    btn.setAttribute('aria-selected', 'false');
+                    btn.classList.remove('border-amber-600', 'text-amber-600', 'text-emerald-600', 'font-semibold');
+                    btn.classList.add('border-transparent', 'text-gray-500', 'font-medium');
+                    circle.classList.add('bg-gray-200', 'text-gray-600');
+                    circle.classList.remove('bg-amber-600', 'bg-emerald-600', 'text-white');
+                }
+            });
+
+            document.getElementById(`step-${stepNumber}`).classList.remove('hidden');
+
+            // Update step-specific labels
+            if (stepNumber === 2) {
+                document.getElementById('mini-table-label').textContent = `${state.selectedTable.name} (${state.selectedTable.desc})`;
+                document.getElementById('mini-guests-label').textContent = `${state.guests} ท่าน`;
+                document.getElementById('mini-datetime-label').textContent = `วันที่ ${formatThaiDate(state.date)} เวลา ${state.time} น.`;
+                renderCart();
+            } else if (stepNumber === 3) {
+                populateSummary();
+            }
+
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+        }
+
+        function formatThaiDate(dateStr) {
+            if (!dateStr) return "-";
+            const [y, m, d] = dateStr.split('-');
+            const months = ["ม.ค.", "ก.พ.", "มี.ค.", "เม.ย.", "พ.ค.", "มิ.ย.", "ก.ค.", "ส.ค.", "ก.ย.", "ต.ค.", "พ.ย.", "ธ.ค."];
+            return `${parseInt(d)} ${months[parseInt(m) - 1]} ${parseInt(y) + 543}`;
+        }
+
+        function populateSummary() {
+            const tableFee = state.selectedTable ? state.selectedTable.fee : 0;
+            document.getElementById('summary-date').textContent = formatThaiDate(state.date);
+            document.getElementById('summary-time').textContent = `${state.time} น.`;
+            document.getElementById('summary-table').textContent = `${state.selectedTable.name} (${state.selectedTable.desc})`;
+            document.getElementById('summary-guests').textContent = `${state.guests} ท่าน`;
+            document.getElementById('summary-table-fee').textContent = tableFee > 0 ? `฿${tableFee.toLocaleString()}` : '฿0 (ฟรี)';
+
+            const foodList = document.getElementById('summary-food-list');
+            const itemIds = Object.keys(state.cart);
+            let foodTotal = 0;
+
+            if (itemIds.length === 0) {
+                foodList.innerHTML = `<div class="text-gray-400 italic">ไม่ได้สั่งอาหารล่วงหน้า (จองเฉพาะโต๊ะ)</div>`;
+            } else {
+                foodList.innerHTML = itemIds.map(id => {
+                    const item = menuItems.find(m => m.id == id);
+                    const qty = state.cart[id];
+                    const lineTotal = item.price * qty;
+                    foodTotal += lineTotal;
+                    return `
+                        <div class="flex justify-between text-gray-700">
+                            <span>${item.name} <span class="text-gray-400">x${qty}</span></span>
+                            <span class="font-medium">฿${lineTotal.toLocaleString()}</span>
+                        </div>
+                    `;
+                }).join('');
+            }
+
+            const grandTotal = foodTotal + tableFee;
+            document.getElementById('summary-total').textContent = `฿${grandTotal.toLocaleString()}`;
+        }
+
+        // ==================== SUBMIT & MODALS ====================
+        function submitBooking(e) {
+            e.preventDefault();
+            const name = document.getElementById('cust-name').value.trim();
+            const phone = document.getElementById('cust-phone').value.trim();
+            const note = document.getElementById('cust-note').value.trim();
+            const servePref = document.querySelector('input[name="serve-time"]:checked').value;
+
+            const bookingId = "SZ-" + Math.floor(10000 + Math.random() * 90000);
+            const tableFee = state.selectedTable ? state.selectedTable.fee : 0;
+            
+            let foodAmount = 0;
+            const orderedItems = Object.keys(state.cart).map(id => {
+                const item = menuItems.find(m => m.id == id);
+                const qty = state.cart[id];
+                foodAmount += item.price * qty;
+                return { name: item.name, qty, price: item.price };
+            });
+
+            const grandTotal = foodAmount + tableFee;
+
+            const newBooking = {
+                id: bookingId,
+                name,
+                phone,
+                note,
+                servePref: servePref === 'on-arrival' ? 'พร้อมเสิร์ฟเมื่อถึงร้าน' : 'ปรุงเมื่อเช็กอิน',
+                date: formatThaiDate(state.date),
+                time: state.time,
+                table: `${state.selectedTable.name} (${state.selectedTable.desc})`,
+                tableFee,
+                guests: state.guests,
+                items: orderedItems,
+                foodTotal: foodAmount,
+                total: grandTotal
+            };
+
+            state.savedBookings.unshift(newBooking);
+            updateBookingsBadge();
+
+            // Show Success Modal
+            document.getElementById('modal-booking-id').textContent = bookingId;
+            document.getElementById('modal-booking-details').innerHTML = `
+                <div class="flex justify-between"><span class="text-gray-500">ชื่อผู้จอง:</span><span class="font-semibold">${newBooking.name}</span></div>
+                <div class="flex justify-between"><span class="text-gray-500">วัน-เวลา:</span><span class="font-semibold">${newBooking.date} เวลา ${newBooking.time} น.</span></div>
+                <div class="flex justify-between"><span class="text-gray-500">โต๊ะ:</span><span class="font-semibold text-amber-600">${newBooking.table} (${newBooking.guests} ท่าน)</span></div>
+                <div class="flex justify-between"><span class="text-gray-500">ค่าบริการโต๊ะ/ห้อง:</span><span class="font-semibold">${newBooking.tableFee > 0 ? '฿' + newBooking.tableFee.toLocaleString() : 'ฟรี'}</span></div>
+                <div class="flex justify-between"><span class="text-gray-500">อาหารที่สั่ง:</span><span class="font-semibold">${newBooking.items.length > 0 ? newBooking.items.length + ' เมนู (฿' + newBooking.foodTotal.toLocaleString() + ')' : 'ไม่มี'}</span></div>
+                <div class="flex justify-between pt-2 border-t border-gray-200"><span class="font-bold text-gray-800">ยอดรวมทั้งสิ้น:</span><span class="font-bold text-amber-600">฿${newBooking.total.toLocaleString()}</span></div>
+            `;
+            document.getElementById('success-modal').classList.remove('hidden');
+        }
+
+        function copyBookingCode() {
+            const code = document.getElementById('modal-booking-id').textContent;
+            const tempInput = document.createElement('input');
+            tempInput.value = code;
+            document.body.appendChild(tempInput);
+            tempInput.select();
+            document.execCommand('copy');
+            document.body.removeChild(tempInput);
+            showToast('คัดลอกรหัสการจอง ' + code + ' เรียบร้อยแล้ว', 'success');
+        }
+
+        function closeSuccessModal() {
+            document.getElementById('success-modal').classList.add('hidden');
+            // Reset state for new booking
+            state.selectedTable = null;
+            state.cart = {};
+            document.getElementById('booking-form').reset();
+            renderTables();
+            updateTableSummary();
+            renderMenu();
+            renderCart();
+            goToStep(1);
+        }
+
+        function updateBookingsBadge() {
+            const badge = document.getElementById('booking-count-badge');
+            if (state.savedBookings.length > 0) {
+                badge.textContent = state.savedBookings.length;
+                badge.classList.remove('hidden');
+            }
+        }
+
+        function openBookingsModal() {
+            const list = document.getElementById('my-bookings-list');
+            if (state.savedBookings.length === 0) {
+                list.innerHTML = `<div class="text-center py-10 text-gray-400 text-sm">ยังไม่มีประวัติการจองในเซสชันนี้</div>`;
+            } else {
+                list.innerHTML = state.savedBookings.map(b => `
+                    <div class="border border-gray-200 rounded-2xl p-4 bg-gray-50/50">
+                        <div class="flex justify-between items-center pb-2 mb-2 border-b border-gray-200">
+                            <span class="font-mono font-bold text-amber-700">${b.id}</span>
+                            <span class="text-xs bg-emerald-100 text-emerald-800 font-semibold px-2.5 py-0.5 rounded-full">ยืนยันแล้ว</span>
+                        </div>
+                        <div class="text-sm space-y-1 text-gray-700">
+                            <div><strong>ผู้จอง:</strong> ${b.name} (${b.phone})</div>
+                            <div><strong>วัน-เวลา:</strong> ${b.date} • ${b.time} น.</div>
+                            <div><strong>โต๊ะ:</strong> ${b.table} • ${b.guests} ท่าน (${b.tableFee > 0 ? 'ค่าบริการ ฿' + b.tableFee.toLocaleString() : 'ฟรีค่าบริการ'})</div>
+                            ${b.items.length > 0 ? `
+                                <div class="mt-2 pt-2 border-t border-dashed border-gray-200">
+                                    <div class="text-xs font-semibold text-gray-500 mb-1">อาหารที่สั่งล่วงหน้า (${b.servePref}):</div>
+                                    <ul class="text-xs space-y-0.5 text-gray-600">
+                                        ${b.items.map(i => `<li>• ${i.name} x${i.qty} (฿${(i.price * i.qty).toLocaleString()})</li>`).join('')}
+                                    </ul>
+                                </div>
+                            ` : `<div class="text-xs text-gray-400 mt-1">* จองเฉพาะโต๊ะ</div>`}
+                            <div class="text-right font-bold text-amber-600 text-sm pt-2 mt-2 border-t border-gray-200">ยอดรวมทั้งสิ้น ฿${b.total.toLocaleString()}</div>
+                        </div>
+                    </div>
+                `).join('');
+            }
+            document.getElementById('bookings-modal').classList.remove('hidden');
+        }
+
+        function closeBookingsModal() {
+            document.getElementById('bookings-modal').classList.add('hidden');
+        }
+    </script>
+</body>
+</html>
+
+
